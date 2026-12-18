@@ -1,17 +1,17 @@
 # GoFTP
 
-[![License](https://img.shields.io/github/license/diegoparisi/goftp.svg)](https://github.com/diegoparisi/goftp/blob/main/LICENSE)
-[![Client](https://pkg.go.dev/badge/github.com/diegoparisi/goftp/client.svg)](https://pkg.go.dev/github.com/diegoparisi/goftp/client)
-[![Server](https://pkg.go.dev/badge/github.com/diegoparisi/goftp/server.svg)](https://pkg.go.dev/github.com/diegoparisi/goftp/server)
-[![Version](https://img.shields.io/github/tag/diegoparisi/goftp.svg?color=blue&label=version)](https://github.com/diegoparisi/goftp/releases)
+[![License](https://img.shields.io/github/license/catamat/goftp.svg)](https://github.com/catamat/goftp/blob/main/LICENSE)
+[![Client](https://pkg.go.dev/badge/github.com/catamat/goftp/client.svg)](https://pkg.go.dev/github.com/catamat/goftp/client)
+[![Server](https://pkg.go.dev/badge/github.com/catamat/goftp/server.svg)](https://pkg.go.dev/github.com/catamat/goftp/server)
+[![Version](https://img.shields.io/github/tag/catamat/goftp.svg?color=blue&label=version)](https://github.com/catamat/goftp/releases)
 
-GoFTP is a Go library for transferring files over FTP, FTPS and SFTP. It exposes two independent packages, `client` and `server`. Each uses the Go standard library and private packages in this module. Neither requires CGO, a system SSH client, an external daemon or other Go modules.
+GoFTP is a Go library for transferring files over FTP, FTPS and SFTP. It exposes two independent packages, `client` and `server`. Both build with CGO disabled and run without an external SSH client or daemon.
 
 ## Installation
 
 ```bash
-go get github.com/diegoparisi/goftp/client@latest
-go get github.com/diegoparisi/goftp/server@latest
+go get github.com/catamat/goftp/client@latest
+go get github.com/catamat/goftp/server@latest
 ```
 
 Install only the package your application uses. The module targets Go 1.27.2 or later. Use a current patched toolchain, at least Go 1.27.5 on the 1.27 branch.
@@ -27,7 +27,7 @@ Install only the package your application uses. The module targets Go 1.27.2 or 
 
 Select a protocol explicitly. Plain FTP sends credentials and contents in clear text. Use it only on a trusted, isolated network when required by a peer. Both FTPS modes require TLS 1.2 or later on control and data connections. The client verifies the certificate and never falls back to plaintext.
 
-The SSH transport is a new, focused implementation using Go's cryptographic primitives. It has interoperability tests with OpenSSH and has not undergone an independent security audit. Review it before deploying in security-sensitive environments.
+GoFTP implements the FTP and SFTP protocols. FTPS uses Go's `crypto/tls`. Both SFTP endpoints use [golang.org/x/crypto/ssh](https://pkg.go.dev/golang.org/x/crypto/ssh) for SSH transport, authentication and channels. The only direct module dependency is `golang.org/x/crypto`.
 
 ## Using the client
 
@@ -41,7 +41,7 @@ import (
     "log"
     "os"
 
-    "github.com/diegoparisi/goftp/client"
+    "github.com/catamat/goftp/client"
 )
 
 func main() {
@@ -136,7 +136,7 @@ import (
     "log"
     "os"
 
-    "github.com/diegoparisi/goftp/server"
+    "github.com/catamat/goftp/server"
 )
 
 func main() {
@@ -169,7 +169,7 @@ func main() {
 }
 ```
 
-Use a persistent private host key. `server.Fingerprint(hostKey.Public())` returns its OpenSSH SHA256 fingerprint. Both packages accept Ed25519 and RSA keys of 2048 to 8192 bits. `ParsePrivateKey` understands unencrypted OpenSSH, PKCS#1 RSA and PKCS#8 keys. For passphrase-protected keys use PKCS#8 with PBES2, PBKDF2-HMAC-SHA2 and AES-CBC. Encrypted OpenSSH containers and SSH certificates are outside the current profile.
+Use a persistent private host key. `server.Fingerprint(hostKey.Public())` returns its OpenSSH SHA256 fingerprint. Both packages accept Ed25519 and RSA keys of 2048 to 8192 bits. `ParsePrivateKey` reads OpenSSH, PKCS#1 RSA and PKCS#8 keys. Pass the passphrase as the second argument for encrypted OpenSSH keys or encrypted PKCS#8 keys using PBES2, PBKDF2-HMAC-SHA2 and AES-CBC. SSH certificates are unsupported.
 
 ### FTP and FTPS
 
@@ -246,7 +246,7 @@ goftp/
   client/                  connection pool, transfers and protocol clients
   server/                  listeners, authentication, permissions and storage
   internal/
-    ssh/                   SSH transport, signatures, key parsing and channels
+    ssh/                   x/crypto/ssh adapter, key policy and SFTP subsystem
     sftp/                  SFTP framing and file attributes
     transfer/              progress and bandwidth control
     wire/                  shared types, paths and binary encoding
@@ -258,7 +258,7 @@ goftp/
 From `goftp/`, run the local test suite and benchmarks.
 
 ```sh
-go test -race -coverpkg=github.com/diegoparisi/goftp/... ./...
+go test -race -coverpkg=github.com/catamat/goftp/... ./...
 go vet ./...
 CGO_ENABLED=0 go test ./...
 go test -run='^$' -bench=. -benchmem ./integration
